@@ -22,10 +22,10 @@
 ---
 
 <p align="center">
-  <img src="docs/screenshots/main.png" width="440" alt="Main view — multi-task cards" />
+  <img src="https://cdn.jsdelivr.net/gh/wuliwu1996/cc-monitor@main/docs/screenshots/main.png" width="440" alt="Main view — multi-task cards" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/right-click-menu.png" width="440" alt="Card right-click menu" />
+  <img src="https://cdn.jsdelivr.net/gh/wuliwu1996/cc-monitor@main/docs/screenshots/right-click-menu.png" width="440" alt="Card right-click menu" />
 </p>
 
 ---
