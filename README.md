@@ -78,45 +78,14 @@ npm run install-ccmon                  # create launcher
 npm run install-ccmon -- --uninstall   # remove it
 ```
 
-### How it works
+**Build the portable .exe yourself**
 
-Read-only tails two existing Claude Code data sources. It instruments nothing and writes nothing shared — only its own config:
-
-| Source | Used for |
-|---|---|
-| `~/.claude/sessions/<pid>.json` | `status` / `waitingFor`, session discovery, pid liveness |
-| `~/.claude/projects/<enc-cwd>/<sid>.jsonl` | current file, last output, session scale, round timer, model |
-
-`status` field (CC v2.1.199): `busy` / `idle` / `waiting` (`waitingFor="dialog open"` ⇒ permission). These fold into the six display states; the **`busy → idle` falling edge** fires the Done notification (with a short idle-settle confirmation to avoid step-gap flicker).
-
-Path encoding: `cwd.replace(/[^A-Za-z0-9]/g, '-')` (no collapsing, no lowercasing). e.g. `E:\codes\foo bar` → `E--codes-foo-bar`.
-
-### Configuration
-
-Dev: `config/ccmon.json` · Portable: `%LOCALAPPDATA%\CCMonitor\ccmon.json`.
-
-```jsonc
-{
-  "window":  { "opacity": 0.92, "cornerSnap": true, "bounds": { "w": 364 }, "mode": "card" },
-  "notify":  { "soundOnDone": true, "soundOnError": true, "quietHours": "22:00-08:00",
-               "flashOnDone": 3, "toastOnDone": true, "toastOnError": true, "toastOnPermission": true },
-  "display": { "showContext": true, "showModel": true, "showProject": true, "maxOutputChars": 80 },
-  "launch":  { "model": "opus" },
-  "poll":    { "intervalMs": 400, "reconcileMs": 2000 }
-}
+```bash
+npm install
+npm run dist        # electron-builder → dist/ccmon-portable-<version>.exe
 ```
 
-| Key | Default | Meaning |
-|---|---|---|
-| `window.opacity` | `0.92` | Window opacity |
-| `window.cornerSnap` | `true` | Snap to screen edges when dragging |
-| `window.bounds.w` | `364` | Remembered width (**position is not persisted** — always opens top-right of the primary display) |
-| `notify.flashOnDone` | `3` | Flash the taskbar N times on done |
-| `notify.quietHours` | `"22:00-08:00"` | Suppress notifications in this local time window |
-| `notify.soundOn*` / `toastOn*` | `true` | Per-event sound/toast toggles |
-| `display.maxOutputChars` | `80` | Truncate last output to N chars |
-| `launch.model` | `"opus"` | Model used by "Launch Claude in this dir" |
-| `poll.intervalMs` / `reconcileMs` | `400` / `2000` | Poll interval / full-reconcile interval |
+Output goes to `dist/`. Requires Windows and an internet connection on the first build (electron-builder pulls NSIS / winCodeSign helpers). No code-signing certificate is bundled, so Windows SmartScreen may warn on first launch — that is expected; click **More info → Run anyway**.
 
 ### Usage
 
@@ -150,14 +119,9 @@ Core logic lives in `src/core/*` as pure functions on purpose — keep it Electr
 - Focus uses `SetForegroundWindow`, which is subject to the Windows foreground lock; occasionally a window only flashes the taskbar instead of coming forward.
 - The portable single-exe config does **not** travel with the exe (it lives in `userData`).
 
-### Roadmap
-
-- StatusLine injection for an accurate context-window gauge.
-- Pet mode (sprite/lottie six-state companion).
-
 ### Contributing
 
-PRs welcome. Please match the existing pure-function style in `src/core/*` and add `node:test` cases in `test/*`.
+PRs welcome.
 
 ### License
 
@@ -213,45 +177,14 @@ npm run install-ccmon                  # 生成启动器
 npm run install-ccmon -- --uninstall   # 移除启动器
 ```
 
-### 工作原理
+**自行打包便携 .exe**
 
-只读 tail 两个 Claude Code 既定数据源。**不埋点、不写共享文件**（只写自身 config）：
-
-| 数据源 | 用途 |
-|---|---|
-| `~/.claude/sessions/<pid>.json` | `status` / `waitingFor`、会话发现、pid 失活判定 |
-| `~/.claude/projects/<enc-cwd>/<sid>.jsonl` | 当前文件、最后输出、会话规模、本轮计时、模型名 |
-
-`status` 字段（CC v2.1.199）：`busy` / `idle` / `waiting`（`waitingFor="dialog open"` 即权限）。折叠为六态显示；**`busy → idle` 下降沿**触发完成通知（带短暂 idle 稳定确认，过滤多步任务步间隙抖动）。
-
-路径编码：`cwd.replace(/[^A-Za-z0-9]/g, '-')`（不折叠、不转小写）。例 `E:\codes\foo bar` → `E--codes-foo-bar`。
-
-### 配置
-
-开发态：`config/ccmon.json` · 便携版：`%LOCALAPPDATA%\CCMonitor\ccmon.json`。
-
-```jsonc
-{
-  "window":  { "opacity": 0.92, "cornerSnap": true, "bounds": { "w": 364 }, "mode": "card" },
-  "notify":  { "soundOnDone": true, "soundOnError": true, "quietHours": "22:00-08:00",
-               "flashOnDone": 3, "toastOnDone": true, "toastOnError": true, "toastOnPermission": true },
-  "display": { "showContext": true, "showModel": true, "showProject": true, "maxOutputChars": 80 },
-  "launch":  { "model": "opus" },
-  "poll":    { "intervalMs": 400, "reconcileMs": 2000 }
-}
+```bash
+npm install
+npm run dist        # electron-builder → dist/ccmon-portable-<version>.exe
 ```
 
-| 键 | 默认值 | 含义 |
-|---|---|---|
-| `window.opacity` | `0.92` | 窗口透明度 |
-| `window.cornerSnap` | `true` | 拖动时吸附屏幕边缘 |
-| `window.bounds.w` | `364` | 记忆的宽度（**位置不记忆** — 每次启动固定主屏右上角） |
-| `notify.flashOnDone` | `3` | 完成时任务栏闪烁次数 |
-| `notify.quietHours` | `"22:00-08:00"` | 本地免打扰时段，抑制通知 |
-| `notify.soundOn*` / `toastOn*` | `true` | 各事件声音/toast 开关 |
-| `display.maxOutputChars` | `80` | 最后输出截断到 N 字符 |
-| `launch.model` | `"opus"` | 「在此目录启动 Claude」使用的模型 |
-| `poll.intervalMs` / `reconcileMs` | `400` / `2000` | 轮询间隔 / 全量 reconcile 间隔 |
+产物在 `dist/` 目录。需 Windows 环境，首次打包需联网（electron-builder 会下载 NSIS / winCodeSign 辅助工具）。项目未附带代码签名证书，首次启动 Windows SmartScreen 可能拦截，属正常现象 —— 点 **更多信息 → 仍要运行** 即可。
 
 ### 使用
 
@@ -285,14 +218,9 @@ npm run spike       # （可选）探测 CC 的 status 字段词表
 - 跳转依赖 `SetForegroundWindow`，受 Windows 前台锁约束；个别情况下窗口可能只闪任务栏而未真正前置。
 - 便携单 exe 的配置**不随 exe 拷贝**（落在 `userData`）。
 
-### 后续规划
-
-- StatusLine 注入，获得精确的 context window 用量。
-- 宠物模式（sprite/lottie 六态形象）。
-
 ### 贡献
 
-欢迎 PR。请遵循 `src/core/*` 现有的纯函数风格，并在 `test/*` 补 `node:test` 用例。
+欢迎 PR。
 
 ### 许可证
 
