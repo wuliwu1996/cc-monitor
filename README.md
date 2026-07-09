@@ -21,12 +21,12 @@
 
 ---
 
-<p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/wuliwu1996/cc-monitor@main/docs/screenshots/main.png" width="440" alt="Main view — multi-task cards" />
-</p>
-<p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/wuliwu1996/cc-monitor@main/docs/screenshots/right-click-menu.png" width="440" alt="Card right-click menu" />
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="https://cdn.jsdelivr.net/gh/wuliwu1996/cc-monitor@main/docs/screenshots/main.png" width="400" alt="Main view — multi-task cards" /></td>
+    <td align="center"><img src="https://cdn.jsdelivr.net/gh/wuliwu1996/cc-monitor@main/docs/screenshots/right-click-menu.png" width="400" alt="Card right-click menu" /></td>
+  </tr>
+</table>
 
 ---
 
