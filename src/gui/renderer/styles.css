@@ -1,0 +1,149 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; font-family: "Segoe UI", system-ui, sans-serif; }
+
+/* 滚动容器：窗口高度由主进程 autoHeight 自适应内容（clamp 到屏幕高）。
+   body 作滚动容器——overflow-y:auto 表示卡片总高不超视口时不出现滚动条（满足“尽量不出现”），
+   只有总高超出视口（即超过屏幕高）时才出现。 */
+html, body { height: 100%; }
+body { overflow: hidden; } /* body 不滚动——滚动交给 #cards，toolbar 不在滚动容器内、不随滚动 */
+
+/* 自定义滚动条：#cards 是 app-region:drag 区，原生滚动条（其伪元素）跟随 drag → 鼠标拖不动，
+   点拖会把整窗拖走。故隐藏原生滚动条（保留 overflow-y:auto 的滚轮滚动），改用真实 DOM 的
+   .scroll-thumb（设 no-drag 即可点拖）。样式与 .drag-handle 一致（深填充 + 亮环 + 深影，明暗双保险）。
+   内容不溢出时 opacity:0 隐藏；thumb 绝对定位于 .deck、覆盖 #cards 右边缘。 */
+.cards::-webkit-scrollbar { width: 0; height: 0; }
+.scroll-thumb {
+  position: absolute;
+  right: 7px;
+  width: 5px;
+  border-radius: 3px;
+  background: #3a3a3c;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.2),   /* 亮环：深底勾勒轮廓 */
+    0 1px 2px rgba(0, 0, 0, 0.4);          /* 深影：浅底浮起 */
+  -webkit-app-region: no-drag;             /* 可点拖（不触发窗口拖动） */
+  cursor: grab;
+  opacity: 0;
+  z-index: 10;
+  transition: opacity .15s, background .15s;
+}
+.scroll-thumb.show { opacity: 1; }
+.scroll-thumb:hover { background: #5a5a5c; cursor: grab; }
+.scroll-thumb:active { cursor: grabbing; }
+.card {
+  border-radius: 12px;
+  background: rgba(24, 24, 28, 0.92);
+  color: #e5e7eb;
+  padding: 8px 10px 10px;
+  overflow: hidden;
+  user-select: none;
+}
+.accent-bar { height: 3px; border-radius: 2px; margin-bottom: 6px; background: #FBBF24; transition: background .25s; }
+.title { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.logo { width: 14px; height: 14px; border-radius: 3px; object-fit: cover; flex-shrink: 0; }
+/* 工作目录徽章：圆形 ~19px，目录色背景 + 白字粗体首字母居中；无字母时为纯色实心点。flex:0 0 auto 固定占位不挤压标题行。
+   color:#fff 为默认兜底；运行时 pickTextColor(dirColor) 按背景亮度逐卡覆写（亮背景→黑字）。 */
+.dir-badge { width: 19px; height: 19px; border-radius: 50%; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 11px; line-height: 1; }
+.title-text { font-weight: 600; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #FBBF24; margin-left: auto; }
+.status-text { font-size: 11px; color: #9ca3af; }
+/* 模型名（title 行，状态文字后）：淡灰次色 + '·' 分隔；长名 ellipsis（min-width:0 让 flex 子可缩） */
+.title .model { font-size: 11px; color: #6b7280; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.title .model::before { content: '·'; margin-right: 6px; opacity: 0.6; }
+.meta, .elapsed, .output { font-size: 11px; color: #9ca3af; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.output { color: #cbd5e1; font-style: italic; }
+/* .file 工具调用目标（单行，不可展开）：数据层 truncateDetail 截到 80 字符+'…'，此处 nowrap+ellipsis 再适配窄卡。 */
+.file { font-size: 11px; color: #d1d5db; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* .output 展开态：单 textContent，nowrap+ellipsis → normal+break-all 多行 */
+.output.expanded {
+  white-space: normal; word-break: break-all;
+  max-height: 120px; overflow-y: auto;
+}
+.activity-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 11px; color: #9ca3af; white-space: nowrap; }
+.act-elapsed { color: #cbd5e1; }                     /* ⏱ 时钟（最左），略亮于轮/工具 */
+.act-stats { display: inline-flex; align-items: center; gap: 5px; } /* Σ 规模组；无规模时整组隐藏仅留时钟 */
+.act-prefix { color: #9ca3af; }                      /* Σ 累计标记 */
+.act-tokens { color: #d1d5db; font-weight: 600; }    /* token 主数字，略亮加粗 */
+.act-sep { color: #6b7280; }                         /* · 分隔，弱化 */
+.act-rounds, .act-tools { color: #9ca3af; }          /* 轮 / 工具 */
+.hidden { display: none !important; }
+/* 状态色 */
+.card[data-state="Working"] .accent-bar { background: #3B82F6; }
+.card[data-state="Working"] .status-dot { background: #3B82F6; animation: pulse 1.2s infinite; }
+.card[data-state="Waiting"] .accent-bar { background: #FBBF24; transition: opacity .15s; }
+.card[data-state="Waiting"] .status-dot { background: #FBBF24; }
+.card[data-state="Waiting(permission)"] .accent-bar { background: #F59E0B; transition: opacity .15s; }
+.card[data-state="Waiting(permission)"] .status-dot { background: #F59E0B; }
+.card[data-state="Error"] .accent-bar { background: #EF4444; }
+.card[data-state="Error"] .status-dot { background: #EF4444; }
+.card[data-state="Stale"] { opacity: 0.5; }
+.card[data-state="Stale"] .accent-bar { background: #9CA3AF; }
+.card[data-state="Stale"] .status-dot { background: #9CA3AF; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+/* 人为介入同步闪动：renderer 周期 toggle deck.intervening-flash，所有 Waiting/permission 卡 accent-bar 同步亮/暗 */
+.deck.intervening-flash .card[data-state="Waiting"] .accent-bar,
+.deck.intervening-flash .card[data-state="Waiting(permission)"] .accent-bar { opacity: 0.3; }
+/* === 多卡容器（Task 10） === */
+/* padding-right 14 留出滚动条 thumb 通道：thumb（5px）位于卡片右侧外部，与卡片右缘、右 resize 热区各有间隙，
+   不压在卡片上（resize 热区占浮窗右 6px，thumb 落在 W−12..W−7，距卡片 W−14 间隙 2、距 resize 间隙 1）。 */
+.deck { display: flex; flex-direction: column; padding: 2px 14px 4px 2px; height: 100%; position: relative; }
+/* 滚动容器：flex:0 1 auto 不撑满 deck——卡片少时按内容高、横条紧跟其后无空白；
+   卡片多超屏时 flex-shrink 限高 + overflow-y:auto 滚动（滚动条只在卡片列表区）。
+   min-height:0 让本容器可收缩到内容之下（默认 min-height:auto 会顶住 overflow）。 */
+.cards { display: flex; flex-direction: column; gap: 6px; flex: 0 1 auto; min-height: 0; overflow-y: auto; position: relative; }
+/* 子项禁止 flex 压缩——否则容器高 < 内容总和时卡片会被压扁裁剪（flex-shrink 默认 1），而非触发滚动 */
+.cards > * { flex-shrink: 0; }
+.empty { color: #9ca3af; font-size: 12px; padding: 16px 12px; text-align: center; margin-top: 6px; }
+
+/* 单卡（多卡列表项）—— JS 拖动 + 可点击 */
+.card {
+  cursor: pointer;
+  transition: background .15s;
+}
+.card:hover { background: rgba(40, 40, 46, 0.95); }
+.task { font-size: 12px; color: #f3f4f6; font-weight: 600; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 简介可点击切换（最新↔初始）：手型 + 浅背景提示 */
+.task.task-clickable { cursor: pointer; border-radius: 4px; transition: background .12s; }
+.task.task-clickable:hover { background: rgba(255, 255, 255, 0.08); }
+.projline { font-size: 11px; color: #cbd5e1; margin-top: 2px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.projline .branch { color: #9ca3af; font-weight: 400; }
+
+/* === 宽度 resize 热区（Task 6） === */
+.resize-edge { position: fixed; top: 0; bottom: 0; width: 6px; z-index: 2000; }
+.rz-left { left: 0; cursor: ew-resize; }
+.rz-right { right: 0; cursor: ew-resize; }
+
+/* === 浮窗拖动：原生 -webkit-app-region: drag 由 OS 主导位移（绕过透明窗逐帧 setBounds 重合成→真正跟手） === */
+/* -webkit-app-region 不继承、按「光标下最顶层元素」的值命中——故每个可拖容器都要显式设 drag，
+   否则其上的 .cards 等子元素默认 no-drag 会盖掉 .deck 的 drag，导致整窗拖不动（手掌光标可见却拖不动即此症状）。 */
+.deck, .cards, .empty { -webkit-app-region: drag; cursor: grab; }
+/* 交互元素 no-drag，保留各自点击 / 右键 / resize 语义（命中这些元素时不拖） */
+.card, .tb-btn, .resize-edge { -webkit-app-region: no-drag; }
+
+/* 底部拖动把手（iOS Home Indicator 风格）：流内位于 #cards 之后——卡片少时紧跟最后卡片（无空白），
+   卡片多超屏时随 cards 限高滚动而常驻视口底。align-self:center 水平居中；flex-shrink:0 不被压扁。
+   no-drag + JS 拖动：原生 drag 区光标被系统接管（CSS grab 小手不显示），故改 no-drag 让 grab 生效，
+   拖动改由 renderer pointerdown→ccmon:drag-start 触发主进程 16ms 光标轮询 setBounds（同宽度 resize，跟手）。 */
+.drag-handle {
+  align-self: center;
+  flex-shrink: 0;
+  margin-top: 6px; /* 距上方卡片/空态 6px（4~8px 区间）；用 margin 而非 deck gap，让 contentHeight 用 offsetHeight+margin 自然含间距 */
+  width: 36px; height: 5px; border-radius: 3px;
+  background: #3a3a3c;
+  /* 透明浮窗无法感知壁纸明暗、也 blur 不到桌面（合成层外无像素），单色条注定在某种壁纸上隐形。
+     解法=明暗双保险：深填充+深影管浅底，亮细环管深底，任意壁纸至少一侧有对比可见。 */
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.2),  /* 亮环：深色壁纸勾勒轮廓（浅底融入无害） */
+    0 1px 2px rgba(0, 0, 0, 0.4);        /* 深影：浅色壁纸浮起（深底无效无害） */
+  -webkit-app-region: no-drag;           /* JS 拖动（app.js drag-handle pointerdown），非原生 drag——为显示 grab 小手 */
+  cursor: grab;
+  transition: background .15s;
+  position: relative;                    /* 给 ::before 透明扩展 hit 区做定位 */
+}
+/* 透明 hit 扩展：横条仅 5px 高，上下紧邻 deck 原生 drag 区（同为 grab 光标，但点击是 OS 拖动、无反应的死区）。
+   ::before 向上下/左右扩 6/8px 把死区纳入横条 hit——hover/click 命中横条（JS 拖）而非 deck drag。视觉横条不变。 */
+.drag-handle::before { content: ''; position: absolute; inset: -6px -8px; }
+.drag-handle:hover { background: #5a5a5c; cursor: grab; }
+.drag-handle:active { cursor: grabbing; }

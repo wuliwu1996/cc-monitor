@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="deck" class="deck">
+    <div id="rz-left" class="resize-edge rz-left" data-edge="left"></div>
+    <div id="rz-right" class="resize-edge rz-right" data-edge="right"></div>
+    <div id="cards" class="cards"></div>
+    <div id="scroll-thumb" class="scroll-thumb" aria-hidden="true"></div>
+    <div id="empty" class="empty">无活动 CC 会话</div>
+    <div class="drag-handle" title="按住拖动浮窗"></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

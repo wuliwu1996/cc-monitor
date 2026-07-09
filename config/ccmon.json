@@ -1,0 +1,37 @@
+{
+  "window": {
+    "opacity": 0.92,
+    "cornerSnap": true,
+    "mode": "card",
+    "bounds": {
+      "x": null,
+      "y": null,
+      "w": 395,
+      "h": 200,
+      "displayId": null
+    }
+  },
+  "notify": {
+    "soundOnDone": true,
+    "soundOnError": true,
+    "quietHours": "22:00-08:00",
+    "flashOnDone": 3,
+    "toastOnDone": true,
+    "toastOnError": true,
+    "toastOnPermission": true
+  },
+  "display": {
+    "showContext": true,
+    "showModel": true,
+    "showProject": true,
+    "dirBadge": true,
+    "maxOutputChars": 80
+  },
+  "launch": {
+    "model": "opus"
+  },
+  "poll": {
+    "intervalMs": 400,
+    "reconcileMs": 2000
+  }
+}

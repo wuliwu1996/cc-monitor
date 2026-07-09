@@ -1,0 +1,39 @@
+{
+  "name": "ccmon",
+  "version": "0.1.0",
+  "description": "Windows Claude Code 全局状态浮窗（只读观察 CC 自带 sessions/transcript）",
+  "main": "src/gui/main.js",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "electron .",
+    "spike": "node scripts/spike-status.js",
+    "install-ccmon": "node scripts/install.js",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ccmon.app",
+    "productName": "CCMonitor",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "icon": "src/gui/renderer/assets/icon.png",
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "src/gui/renderer/assets/icon.png"
+    },
+    "portable": {
+      "artifactName": "ccmon-portable-${version}.exe"
+    }
+  }
+}
